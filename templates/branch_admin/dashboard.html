@@ -1,0 +1,552 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ branch.name if branch else '分部登录' }} - 分部后台</title>
+<link rel="stylesheet" href="/static/css/admin-ui.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f7fa;color:#333;padding:20px;min-height:100vh}
+  .login-box{max-width:420px;margin:80px auto;background:white;padding:38px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  .login-box h1{font-size:22px;margin-bottom:8px;color:#2c3e50}
+  .login-box .sub{color:#888;font-size:13px;margin-bottom:22px}
+  .form-group{margin-bottom:16px}
+  .form-group label{display:block;margin-bottom:6px;color:#555;font-size:13px;font-weight:600}
+  .form-group input,.form-group select,.form-group textarea{width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px;background:white}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#667eea}
+  .btn{background:#667eea;color:white;border:none;padding:12px 28px;border-radius:6px;cursor:pointer;font-size:15px;font-weight:600;width:100%}
+  .btn:hover{background:#5568d3}
+  .error{background:#fee;border-left:4px solid #f44;padding:10px 14px;border-radius:4px;color:#c33;margin-bottom:14px;font-size:13px}
+  .success{background:#ecfdf5;border-left:4px solid #10b981;padding:10px 14px;border-radius:4px;color:#047857;margin-bottom:14px;font-size:13px}
+  .container{max-width:1200px;margin:0 auto}
+  .header{background:white;padding:18px 24px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .header h1{font-size:20px;color:#2c3e50}
+  .header .sub{color:#888;font-size:12px;margin-top:3px}
+  .header .actions a{color:#667eea;text-decoration:none;font-size:13px;margin-left:14px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+  .stat{background:white;padding:18px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .stat .label{color:#888;font-size:12px;margin-bottom:6px}
+  .stat .val{font-size:24px;font-weight:700;color:#2c3e50}
+  .stat.success .val{color:#16a34a}
+  .stat.failed .val{color:#dc2626}
+  .card{background:white;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.06);padding:20px;margin-bottom:18px}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .filters input,.filters select{padding:8px 12px;border:1px solid #ddd;border-radius:5px;font-size:13px}
+  .filters button{background:#667eea;color:white;border:none;padding:8px 18px;border-radius:5px;cursor:pointer;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f8f9fa;padding:11px 10px;text-align:left;color:#555;font-weight:600;border-bottom:2px solid #e0e0e0}
+  td{padding:11px 10px;border-bottom:1px solid #f0f0f0}
+  tr:hover{background:#fafbfc}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+  .badge.SUCCEEDED{background:#d1fae5;color:#065f46}
+  .badge.FAILED,.badge.CARD_DECLINED,.badge.VALIDATION_ERROR{background:#fee2e2;color:#991b1b}
+  .badge.PENDING{background:#fef3c7;color:#92400e}
+  .empty{text-align:center;padding:40px;color:#999}
+  .pagination{display:flex;gap:6px;justify-content:center;margin-top:18px}
+  .pagination a,.pagination span{padding:6px 12px;border:1px solid #ddd;border-radius:4px;text-decoration:none;color:#555;font-size:13px}
+  .pagination .current{background:#667eea;color:white;border-color:#667eea}
+  .notice{background:#eef6ff;border-left:4px solid #667eea;padding:10px 14px;border-radius:4px;color:#1e40af;font-size:12px;margin-bottom:14px}
+  .branch-tabs{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+  .tab-btn{border:1px solid #d8def8;background:white;color:#475569;border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(15,23,42,.04)}
+  .tab-btn.active{background:#667eea;color:white;border-color:#667eea;box-shadow:0 6px 18px rgba(102,126,234,.25)}
+  .tab-panel[hidden]{display:none!important}
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .settings-grid .full{grid-column:1/-1}
+  .section-title{font-size:15px;margin:0 0 10px;color:#2c3e50}
+  .hint{font-size:11px;color:#888;margin-top:4px;line-height:1.55}
+  .funnel-hero{background:linear-gradient(135deg,#111827,#4338ca 48%,#06b6d4);color:white;border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 20px 50px rgba(67,56,202,.22)}
+  .funnel-hero h2{font-size:22px;margin-bottom:6px}
+  .funnel-hero p{color:rgba(255,255,255,.78);font-size:13px;line-height:1.6}
+  .funnel-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .funnel-toolbar select,.funnel-toolbar button{min-height:38px;border-radius:999px;border:1px solid rgba(255,255,255,.32);padding:0 14px;background:rgba(255,255,255,.12);color:white}
+  .funnel-toolbar option{color:#111827}
+  .funnel-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .funnel-kpi{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+  .funnel-kpi .label{font-size:12px;color:#64748b;margin-bottom:6px}
+  .funnel-kpi .value{font-size:25px;font-weight:800;color:#0f172a}
+  .funnel-kpi .sub{font-size:11px;color:#94a3b8;margin-top:5px}
+  .funnel-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:16px}
+  .funnel-card{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.05);margin-bottom:16px}
+  .funnel-card h3{font-size:15px;color:#0f172a;margin-bottom:12px}
+  .funnel-step{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;margin:12px 0}
+  .funnel-step .name{font-size:12px;font-weight:700;color:#334155}
+  .funnel-bar{height:18px;background:#eef2ff;border-radius:999px;overflow:hidden}
+  .funnel-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#6366f1,#06b6d4);min-width:4px}
+  .funnel-step .num{text-align:right;font-size:12px;color:#475569;font-weight:700}
+  .funnel-step .meta{grid-column:2 / 4;font-size:11px;color:#94a3b8;margin-top:-8px}
+  .mini-bars{display:grid;gap:9px}
+  .mini-row{display:grid;grid-template-columns:86px 1fr 42px;gap:8px;align-items:center;font-size:12px;color:#475569}
+  .mini-track{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+  .mini-fill{height:100%;background:#818cf8;border-radius:999px}
+  .trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:8px;align-items:end;min-height:120px}
+  .trend-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#94a3b8}
+  .trend-stack{height:86px;width:100%;display:flex;align-items:end;gap:2px;justify-content:center}
+  .trend-bar{width:8px;border-radius:8px 8px 0 0;background:#c7d2fe;min-height:3px}
+  .trend-bar.clicks{background:#38bdf8}.trend-bar.paid{background:#22c55e}.trend-bar.errors{background:#f97316}
+  .path-list{display:grid;gap:10px}
+  .path-row{border:1px solid #e5e7eb;border-radius:12px;padding:10px;background:#f8fafc}
+  .path-row .top{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#64748b;margin-bottom:5px}
+  .path-row code{font-size:11px;color:#4338ca;word-break:break-all}
+  .path-events{font-size:12px;color:#0f172a;line-height:1.5;margin-top:4px}
+  @media(max-width:900px){.funnel-grid{grid-template-columns:1fr}.funnel-step{grid-template-columns:120px 1fr 54px}}
+  .rule-list{display:grid;gap:8px}
+  .rule-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:10px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px}
+  .discount-row{grid-template-columns:1.15fr .9fr .8fr .8fr .8fr auto}
+  .small-btn{background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:12px}
+  .danger-btn{background:#fee2e2;color:#991b1b;border:0;border-radius:5px;padding:9px;cursor:pointer}
+  @media(max-width:760px){.branch-tabs{display:grid;grid-template-columns:1fr 1fr}.tab-btn{width:100%;padding:11px 10px}.settings-grid{grid-template-columns:1fr}.settings-grid .full{grid-column:auto}.rule-row,.discount-row{grid-template-columns:1fr}.rule-row .wide{grid-column:auto}}
+</style>
+</head>
+<body>
+{% if not logged_in %}
+  <div class="login-box">
+    <h1>{{ branch.name }}</h1>
+    <div class="sub">分部后台登录 · slug: <code>{{ branch.slug }}</code></div>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="POST">
+      <input type="hidden" name="action" value="login">
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" name="password" required autofocus>
+      </div>
+      <button type="submit" class="btn">登 录</button>
+    </form>
+  </div>
+{% else %}
+  <div class="admin-pro-layout branch-pro-layout">
+    <aside class="admin-pro-sidebar">
+      <div class="admin-pro-brand">
+        <div class="admin-pro-logo">B</div>
+        <div><strong>{{ branch.name }}</strong><span>{{ branch.slug }}</span></div>
+      </div>
+      <nav class="admin-pro-nav" aria-label="分部后台导航">
+        <a class="active" href="/b/{{ branch.slug }}/admin"><span>订单</span><small>订单数据</small></a>
+        {% if branch.branch_type == 'shoplazza' %}
+        <a href="?tab=funnel"><span>漏斗</span><small>转化分析</small></a>
+        <a href="?tab=settings"><span>设置</span><small>店铺运营</small></a>
+        {% endif %}
+      </nav>
+      <div class="admin-pro-sidebar-foot">Branch</div>
+    </aside>
+
+    <main class="admin-pro-main">
+      <header class="admin-pro-topbar">
+        <div class="branch-page-title">
+          <h1>{{ branch.name }}</h1>
+          <small>分部后台 · {{ branch.slug }}{% if branch.branch_type == 'shoplazza' %} · 店匠分部{% elif branch.branch_type == 'h5_app' %} · H5 App API{% else %} · 标准分部{% endif %}</small>
+        </div>
+        <div class="admin-pro-actions">
+          <span class="admin-pro-dot"></span>
+          <span>在线</span>
+          <a href="?action=logout" class="btn btn-logout">退出登录</a>
+        </div>
+      </header>
+
+      <div class="container admin-pro-content">
+
+    {% if save_message %}<div class="success">{{ save_message }}</div>{% endif %}
+    {% if save_error %}<div class="error">{{ save_error }}</div>{% endif %}
+
+    {% if branch.branch_type == 'shoplazza' %}
+    <div class="branch-tabs" role="tablist" aria-label="分部后台导航">
+      <button type="button" class="tab-btn active" data-branch-tab="orders" role="tab">订单数据</button>
+      <button type="button" class="tab-btn" data-branch-tab="funnel" role="tab">转化漏斗</button>
+      <button type="button" class="tab-btn" data-branch-tab="settings" role="tab">店铺设置</button>
+    </div>
+    <div class="tab-panel" data-tab-panel="funnel" hidden>
+      <div class="funnel-hero">
+        <h2>转化漏斗</h2>
+        <p>从客户进入店铺、点击 Checkout、创建收银 Session、提交支付到店匠回传，按时间维度追踪每一步掉失。适合观察 TikTok / Facebook 广告流量、内置浏览器和店匠跳转稳定性。</p>
+        <form method="GET" class="funnel-toolbar">
+          <input type="hidden" name="tab" value="funnel">
+          <label>时间范围</label>
+          <select name="funnel_hours">
+            <option value="1" {% if funnel.hours == 1 %}selected{% endif %}>最近 1 小时</option>
+            <option value="6" {% if funnel.hours == 6 %}selected{% endif %}>最近 6 小时</option>
+            <option value="24" {% if funnel.hours == 24 %}selected{% endif %}>最近 24 小时</option>
+            <option value="72" {% if funnel.hours == 72 %}selected{% endif %}>最近 3 天</option>
+            <option value="168" {% if funnel.hours == 168 %}selected{% endif %}>最近 7 天</option>
+            <option value="720" {% if funnel.hours == 720 %}selected{% endif %}>最近 30 天</option>
+          </select>
+          <button type="submit">刷新漏斗</button>
+        </form>
+      </div>
+      <div class="funnel-kpis">
+        <div class="funnel-kpi"><div class="label">脚本加载</div><div class="value">{{ funnel.loads }}</div><div class="sub">去重客户路径</div></div>
+        <div class="funnel-kpi"><div class="label">Checkout 点击</div><div class="value">{{ funnel.checkout_clicks }}</div><div class="sub">点击转化 {{ "%.1f"|format(funnel.steps[1].rate) }}%</div></div>
+        <div class="funnel-kpi"><div class="label">支付提交</div><div class="value">{{ funnel.payment_attempts }}</div><div class="sub">进入支付后提交</div></div>
+        <div class="funnel-kpi"><div class="label">支付成功</div><div class="value">{{ funnel.paid_orders }}</div><div class="sub">成功率 {{ funnel.pay_success_rate }}%</div></div>
+        <div class="funnel-kpi"><div class="label">成功金额</div><div class="value">${{ "%.2f"|format(funnel.paid_amount) }}</div><div class="sub">客户看到金额口径</div></div>
+        <div class="funnel-kpi"><div class="label">异常事件</div><div class="value">{{ funnel.errors }}</div><div class="sub">跳转/同步/Session 错误</div></div>
+      </div>
+      <div class="funnel-grid">
+        <div>
+          <div class="funnel-card">
+            <h3>转化步骤 <span style="font-size:12px;color:#8a93a5;font-weight:600;">按客户路径去重</span></h3>
+            {% for step in funnel.steps %}
+            <div class="funnel-step">
+              <div class="name">{{ step.label }}</div>
+              <div class="funnel-bar"><div class="funnel-fill" style="width:{{ [step.rate, 100]|min }}%"></div></div>
+              <div class="num">{{ step.count }}</div>
+              <div class="meta">相对上一步 {{ step.rate }}%{% if step.drop %} · 掉失路径 {{ step.drop }}{% endif %}</div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="funnel-card">
+            <h3>时间趋势</h3>
+            {% if funnel.trend %}
+            <div class="trend-grid">
+              {% for row in funnel.trend %}
+              {% set mx = [row.loads, row.clicks, row.paid, row.errors, 1]|max %}
+              <div class="trend-col">
+                <div class="trend-stack">
+                  <div class="trend-bar" title="load {{ row.loads }}" style="height:{{ 8 + (row.loads / mx * 76) }}px"></div>
+                  <div class="trend-bar clicks" title="click {{ row.clicks }}" style="height:{{ 8 + (row.clicks / mx * 76) }}px"></div>
+                  <div class="trend-bar paid" title="paid {{ row.paid }}" style="height:{{ 8 + (row.paid / mx * 76) }}px"></div>
+                  <div class="trend-bar errors" title="error {{ row.errors }}" style="height:{{ 8 + (row.errors / mx * 76) }}px"></div>
+                </div>
+                <span>{{ row.label }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="hint">紫=加载，蓝=点击，绿=支付成功，橙=异常</div>
+            {% else %}
+            <div class="empty">当前时间范围暂无趋势数据</div>
+            {% endif %}
+          </div>
+          <div class="funnel-card">
+            <h3>最近客户路径</h3>
+            {% if funnel.recent_paths %}
+            <div class="path-list">
+              {% for path in funnel.recent_paths %}
+              <div class="path-row">
+                <div class="top"><span>{{ path.last_at_text }}</span><span>{{ path.trace }}</span></div>
+                <code>{{ path.href }}</code>
+                <div class="path-events">{{ path.event_text }}</div>
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty">暂无客户路径</div>
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <div class="funnel-card">
+            <h3>流量来源</h3>
+            <div class="mini-bars">
+              {% for name, count in funnel.source_counts %}
+              <div class="mini-row"><span>{{ name }}</span><div class="mini-track"><div class="mini-fill" style="width:{{ count / ([funnel.loads, 1]|max) * 100 }}%"></div></div><strong>{{ count }}</strong></div>
+              {% else %}<div class="empty">暂无来源数据</div>{% endfor %}
+            </div>
+          </div>
+          <div class="funnel-card">
+            <h3>页面类型</h3>
+            <div class="mini-bars">
+              {% for name, count in funnel.page_counts %}
+              <div class="mini-row"><span>{{ name }}</span><div class="mini-track"><div class="mini-fill" style="width:{{ count / ([funnel.loads, 1]|max) * 100 }}%"></div></div><strong>{{ count }}</strong></div>
+              {% else %}<div class="empty">暂无页面数据</div>{% endfor %}
+            </div>
+          </div>
+          <div class="funnel-card">
+            <h3>浏览器/广告环境</h3>
+            <div class="mini-bars">
+              {% for name, count in funnel.browser_counts %}
+              <div class="mini-row"><span>{{ name }}</span><div class="mini-track"><div class="mini-fill" style="width:{{ count / ([funnel.loads, 1]|max) * 100 }}%"></div></div><strong>{{ count }}</strong></div>
+              {% else %}<div class="empty">暂无浏览器数据</div>{% endfor %}
+            </div>
+            <div class="hint">TikTok / Meta 内置浏览器会从前台脚本和支付页事件自动识别。</div>
+          </div>
+          <div class="funnel-card">
+            <h3>3DS 验证兜底</h3>
+            <div class="mini-bars">
+              <div class="mini-row"><span>自动跳转</span><div class="mini-track"><div class="mini-fill" style="width:{{ funnel.three_ds_redirects / ([funnel.payment_attempts, 1]|max) * 100 }}%"></div></div><strong>{{ funnel.three_ds_redirects }}</strong></div>
+              <div class="mini-row"><span>手动继续</span><div class="mini-track"><div class="mini-fill" style="background:#f59e0b;width:{{ funnel.three_ds_manual / ([funnel.three_ds_redirects, 1]|max) * 100 }}%"></div></div><strong>{{ funnel.three_ds_manual }}</strong></div>
+              <div class="mini-row"><span>疑似卡住</span><div class="mini-track"><div class="mini-fill" style="background:#ef4444;width:{{ funnel.three_ds_stalled / ([funnel.three_ds_redirects, 1]|max) * 100 }}%"></div></div><strong>{{ funnel.three_ds_stalled }}</strong></div>
+            </div>
+            <div class="hint">“疑似卡住”升高时，优先检查 TikTok / Facebook 内置浏览器里的银行验证页兼容性。</div>
+          </div>
+          <div class="funnel-card">
+            <h3>广告内核支付表现</h3>
+            <div class="mini-bars">
+              {% for row in funnel.webview_rows %}
+              <div class="path-row">
+                <div class="top"><span>{{ row.name }}</span><span>支付成功率 {{ row.pay_rate }}%</span></div>
+                <div class="path-events">事件 {{ row.events }} · 提交 {{ row.submits }} · 成功 {{ row.paid }} · 3DS {{ row.three_ds }}{% if row.stalled %} · 卡住 {{ row.stalled }}{% endif %}</div>
+              </div>
+              {% else %}<div class="empty">暂无 TikTok / Meta 内置浏览器支付数据</div>{% endfor %}
+            </div>
+          </div>
+          <div class="funnel-card">
+            <h3>异常排行</h3>
+            <div class="mini-bars">
+              {% for name, count in funnel.error_counts %}
+              <div class="mini-row"><span>{{ name }}</span><div class="mini-track"><div class="mini-fill" style="background:#fb923c;width:{{ count / ([funnel.errors, 1]|max) * 100 }}%"></div></div><strong>{{ count }}</strong></div>
+              {% else %}<div class="empty">暂无异常</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card tab-panel" data-tab-panel="settings">
+      <div class="admin-section-title"><h3>店铺设置</h3><p>运费、优惠码、像素和离开挽留配置</p></div>
+      <div class="notice">分部只维护本店铺的运费、优惠码和退出挽留；API、费率、密码等由超级管理员维护。</div>
+      <form method="POST" id="shoplazza-settings-form">
+        <input type="hidden" name="action" value="update_shoplazza_settings">
+        <input type="hidden" name="shipping_rules_mode" value="visual">
+        <input type="hidden" name="discount_rules_mode" value="visual">
+        <input type="hidden" name="settings_js_ready" id="settings-js-ready" value="0">
+        <div class="settings-grid">
+          <div class="form-group">
+            <label>固定运费（美元）</label>
+            <input type="number" name="shipping_fee" min="0" step="0.01" value="{{ '%.2f'|format((branch.shipping_fee_cents or 0) / 100) }}">
+            <div class="hint">未命中任何阶梯规则时收取的运费。</div>
+          </div>
+          <div class="form-group">
+            <label>运费名称</label>
+            <input type="text" name="shipping_label" maxlength="100" value="{{ branch.shipping_label or 'Standard Shipping' }}">
+          </div>
+          <div class="form-group">
+            <label>配送说明文案</label>
+            <input type="text" name="shipping_note" maxlength="180" value="{{ branch.shipping_note or 'Tracked delivery after payment confirmation' }}">
+          </div>
+          <div class="form-group">
+            <label>免邮引导文案</label>
+            <input type="text" name="free_shipping_hint" maxlength="180" value="{{ branch.free_shipping_hint or 'Add {amount} more for free shipping' }}">
+            <div class="hint"><code>{amount}</code> 会自动替换为还差金额。</div>
+          </div>
+          <div class="form-group">
+            <label>手机端订单摘要</label>
+            <select name="mobile_summary_default_open">
+              <option value="0" {% if not branch.mobile_summary_default_open %}selected{% endif %}>默认折叠，只显示 Show order summary</option>
+              <option value="1" {% if branch.mobile_summary_default_open %}selected{% endif %}>默认展开，直接显示商品和金额明细</option>
+            </select>
+            <div class="hint">只影响手机端支付页初始状态，客户仍可手动展开或收起。</div>
+          </div>
+          <div class="form-group full">
+            <label>阶梯运费规则</label>
+            <div id="shipping-rule-list" class="rule-list"></div>
+            <button type="button" class="small-btn" onclick="addShippingRuleRow()">+ 添加运费规则</button>
+            <div class="hint">例如满 100 免邮：固定运费填 9.99，再添加规则“满 100 / 运费 0 / Free Shipping”。命中的最高门槛生效。</div>
+          </div>
+          <div class="form-group">
+            <label>优惠码来源</label>
+            <select name="discount_source">
+              <option value="local" {% if (branch.discount_source or 'local') == 'local' %}selected{% endif %}>只用我们后台优惠码</option>
+              <option value="shoplazza_first" {% if branch.discount_source == 'shoplazza_first' %}selected{% endif %}>店匠官方优先，失败再用我们后台</option>
+              <option value="shoplazza" {% if branch.discount_source == 'shoplazza' %}selected{% endif %}>只用店匠官方优惠码</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>离开挽留优惠</label>
+            <select name="exit_offer_enabled">
+              <option value="0" {% if not branch.exit_offer_enabled %}selected{% endif %}>关闭</option>
+              <option value="1" {% if branch.exit_offer_enabled %}selected{% endif %}>开启：客户准备离开时弹出一次优惠提示</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>本地优惠码规则</label>
+            <div id="discount-rule-list" class="rule-list"></div>
+            <button type="button" class="small-btn" onclick="addDiscountRuleRow()">+ 添加优惠码</button>
+            <div class="hint">删除所有行即关闭本地优惠码。优惠码最终仍由后端按本分部规则验证。</div>
+          </div>
+          <div class="form-group">
+            <label>挽留优惠码</label>
+            <input type="text" name="exit_offer_code" maxlength="40" placeholder="例如 SAVE5" value="{{ branch.exit_offer_code or '' }}">
+          </div>
+          <div class="form-group">
+            <label>海报图片 URL（可选）</label>
+            <input type="url" name="exit_offer_image_url" maxlength="500" placeholder="https://cdn.example.com/checkout-offer.jpg" value="{{ branch.exit_offer_image_url or '' }}">
+          </div>
+          <div class="form-group">
+            <label>海报小标题</label>
+            <input type="text" name="exit_offer_kicker" maxlength="120" value="{{ branch.exit_offer_kicker or 'Limited checkout offer' }}">
+          </div>
+          <div class="form-group">
+            <label>弹窗标题</label>
+            <input type="text" name="exit_offer_title" maxlength="120" value="{{ branch.exit_offer_title or 'Wait, take an extra offer' }}">
+          </div>
+          <div class="form-group full">
+            <label>弹窗文案</label>
+            <input type="text" name="exit_offer_message" maxlength="240" value="{{ branch.exit_offer_message or 'Apply this limited checkout offer before you leave.' }}">
+          </div>
+          <div class="form-group">
+            <label>应用按钮文字</label>
+            <input type="text" name="exit_offer_apply_text" maxlength="80" value="{{ branch.exit_offer_apply_text or 'Apply offer' }}">
+          </div>
+          <div class="form-group">
+            <label>拒绝按钮文字</label>
+            <input type="text" name="exit_offer_decline_text" maxlength="80" value="{{ branch.exit_offer_decline_text or 'No thanks' }}">
+          </div>
+          <div class="form-group full">
+            <label>广告像素（可选）</label>
+            <div class="notice" style="margin-bottom:10px;">支付成功页会自动回传 Purchase/CompletePayment 事件。这里只填像素 ID 或转化标签，不要粘贴整段脚本。</div>
+          </div>
+          <div class="form-group">
+            <label>Meta Pixel ID</label>
+            <input type="text" name="meta_pixel_id" maxlength="80" placeholder="例如 123456789012345" value="{{ branch.meta_pixel_id or '' }}">
+          </div>
+          <div class="form-group">
+            <label>TikTok Pixel ID</label>
+            <input type="text" name="tiktok_pixel_id" maxlength="80" placeholder="例如 CXXXXXXXXXXXX" value="{{ branch.tiktok_pixel_id or '' }}">
+          </div>
+          <div class="form-group">
+            <label>Google Tag ID</label>
+            <input type="text" name="google_tag_id" maxlength="80" placeholder="G-XXXX 或 AW-XXXX" value="{{ branch.google_tag_id or '' }}">
+          </div>
+          <div class="form-group">
+            <label>Google Ads 转化 send_to（可选）</label>
+            <input type="text" name="google_ads_send_to" maxlength="160" placeholder="AW-XXXX/label" value="{{ branch.google_ads_send_to or '' }}">
+            <div class="hint">不填时只发 GA4 purchase；填写后额外发 Google Ads conversion。</div>
+          </div>
+        </div>
+        <button type="submit" class="btn" style="margin-top:8px;max-width:220px;">保存运营配置</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card tab-panel" data-tab-panel="orders">
+      <div class="admin-section-title"><h3>订单数据</h3><p>只展示当前分部订单，金额按客户看到金额口径</p></div>
+      <div class="stats">
+        <div class="stat"><div class="label">订单总数</div><div class="val">{{ stats.total }}</div></div>
+        <div class="stat success"><div class="label">成功 · 金额</div><div class="val">${{ "%.2f"|format(stats.success_amount) }}</div></div>
+        <div class="stat failed"><div class="label">失败 · 金额</div><div class="val">${{ "%.2f"|format(stats.failed_amount) }}</div></div>
+        <div class="stat"><div class="label">成功率</div><div class="val">{{ stats.success_rate }}%</div></div>
+      </div>
+      <form method="GET" class="filters admin-toolbar" style="align-items:flex-end;">
+        <input type="hidden" name="tab" value="orders">
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">订单号</label>
+          <input type="text" name="search" placeholder="订单号关键字" value="{{ search }}" style="width:160px;"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">卡号末4位</label>
+          <input type="text" name="last4" placeholder="如 4242" maxlength="4" value="{{ last4 }}" style="width:90px;"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">客户邮箱</label>
+          <input type="text" name="email" placeholder="email 关键字" value="{{ email }}" style="width:150px;"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">状态</label>
+          <select name="status">
+            <option value="">全部</option>
+            <option value="SUCCEEDED" {% if status_filter=='SUCCEEDED' %}selected{% endif %}>成功</option>
+            <option value="FAILED" {% if status_filter=='FAILED' %}selected{% endif %}>失败</option>
+            <option value="PENDING" {% if status_filter=='PENDING' %}selected{% endif %}>处理中</option>
+          </select></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">起始日期</label>
+          <input type="date" name="start_date" value="{{ start_date }}"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">结束日期</label>
+          <input type="date" name="end_date" value="{{ end_date }}"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">最小金额 $</label>
+          <input type="number" name="min_amount" min="0" step="0.01" value="{{ min_amount }}" style="width:90px;"></div>
+        <div><label style="display:block;font-size:11px;color:#666;margin-bottom:3px;">最大金额 $</label>
+          <input type="number" name="max_amount" min="0" step="0.01" value="{{ max_amount }}" style="width:90px;"></div>
+        <button type="submit">🔍 筛选</button>
+        <a href="?" style="background:#999;color:white;padding:8px 14px;border-radius:5px;text-decoration:none;font-size:13px;">清除</a>
+      </form>
+      <div style="margin:8px 0 14px;color:#888;font-size:12px;">共 <strong>{{ total }}</strong> 条匹配，当前第 {{ page }} / {{ total_pages }} 页，每页 20 条</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>订单号</th><th>店铺订单号</th><th>时间</th><th>金额</th><th>卡号</th><th>客户</th><th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr>
+            <td><code style="font-size:12px">{{ o.merchant_order_id }}</code></td>
+            <td>{% if o.external_order_id %}<code style="font-size:12px">{{ o.external_order_id }}</code>{% else %}<span style="color:#bbb">-</span>{% endif %}</td>
+            <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') if o.created_at else '-' }}</td>
+            <td><strong>{{ o.currency }} {{ "%.2f"|format((o.base_amount_cents or o.amount_cents or 0) / 100) }}</strong></td>
+            <td>•••• {{ o.card_last4 or '----' }}</td>
+            <td>{{ o.customer_name or '-' }}</td>
+            <td>
+              {% if o.status == 'SUCCEEDED' %}
+              <span class="badge {{ o.status }}">成功</span>
+              {% elif o.status == 'PENDING' %}
+              <span class="badge {{ o.status }}">处理中</span>
+              {% else %}
+              <span class="badge {{ o.status }}">失败</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty">暂无订单</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if total_pages > 1 %}
+      <div class="pagination admin-pagination">
+        {% if page > 1 %}<a href="?page={{ page-1 }}{% if filter_qs %}&{{ filter_qs }}{% endif %}">‹ 上一页</a>{% endif %}
+        <span class="current">第 {{ page }} / {{ total_pages }} 页 · 共 {{ total }} 条</span>
+        {% if page < total_pages %}<a href="?page={{ page+1 }}{% if filter_qs %}&{{ filter_qs }}{% endif %}">下一页 ›</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+      </div>
+    </main>
+  </div>
+{% endif %}
+</body>
+{% if logged_in and branch.branch_type == 'shoplazza' %}
+<script src="/static/js/admin-ui.js"></script>
+<script>
+  const initialShippingRules = {{ shipping_rules|tojson }};
+  const initialDiscountRules = {{ discount_rules|tojson }};
+  function moneyFromCents(cents) { return ((parseInt(cents || 0, 10) || 0) / 100).toFixed(2); }
+  function escapeAttr(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function addShippingRuleRow(data) {
+    const list = document.getElementById('shipping-rule-list');
+    if (!list) return;
+    const row = document.createElement('div');
+    row.className = 'rule-row';
+    row.innerHTML = `
+      <div><label>满多少</label><input type="number" name="shipping_min_subtotal[]" min="0" step="0.01" value="${data && data.min_subtotal_cents != null ? moneyFromCents(data.min_subtotal_cents) : ''}" placeholder="100"></div>
+      <div><label>运费</label><input type="number" name="shipping_amount[]" min="0" step="0.01" value="${data && data.shipping_cents != null ? moneyFromCents(data.shipping_cents) : ''}" placeholder="0"></div>
+      <div class="wide" style="grid-column:span 2;"><label>显示名称</label><input type="text" name="shipping_rule_label[]" value="${escapeAttr(data && data.label || '')}" placeholder="Free Shipping"></div>
+      <button type="button" class="danger-btn" onclick="this.parentNode.remove()">删除</button>`;
+    list.appendChild(row);
+  }
+  function addDiscountRuleRow(data) {
+    const list = document.getElementById('discount-rule-list');
+    if (!list) return;
+    const row = document.createElement('div');
+    row.className = 'rule-row discount-row';
+    row.innerHTML = `
+      <div><label>优惠码</label><input type="text" name="discount_code[]" value="${escapeAttr(data && data.code || '')}" placeholder="SAVE10"></div>
+      <div><label>类型</label><select name="discount_type[]"><option value="percent" ${!data || data.type !== 'fixed' ? 'selected' : ''}>百分比</option><option value="fixed" ${data && data.type === 'fixed' ? 'selected' : ''}>固定金额</option></select></div>
+      <div><label>优惠值</label><input type="number" name="discount_value[]" min="0" step="0.01" value="${data && data.value != null ? escapeAttr(String(data.value)) : ''}" placeholder="10"></div>
+      <div><label>满多少</label><input type="number" name="discount_min_subtotal[]" min="0" step="0.01" value="${data && data.min_subtotal_cents != null ? moneyFromCents(data.min_subtotal_cents) : ''}" placeholder="50"></div>
+      <div><label>最多减</label><input type="number" name="discount_max_discount[]" min="0" step="0.01" value="${data && data.max_discount_cents ? moneyFromCents(data.max_discount_cents) : ''}" placeholder="可空"></div>
+      <button type="button" class="danger-btn" onclick="this.parentNode.remove()">删除</button>
+      <div style="grid-column:1/-1;"><label>前台显示名称</label><input type="text" name="discount_label[]" value="${escapeAttr(data && data.label || '')}" placeholder="10% off"></div>`;
+    list.appendChild(row);
+  }
+  initialShippingRules.forEach(addShippingRuleRow);
+  initialDiscountRules.forEach(addDiscountRuleRow);
+  const settingsJsReady = document.getElementById('settings-js-ready');
+  if (settingsJsReady) settingsJsReady.value = '1';
+  const tabStorageKey = 'branch_admin_tab_' + window.location.pathname;
+  const preferredInitialTab = {{ preferred_tab|tojson }};
+  function switchBranchTab(tab) {
+    const activeTab = ['orders', 'funnel', 'settings'].indexOf(tab) >= 0 ? tab : 'orders';
+    document.querySelectorAll('[data-tab-panel]').forEach(panel => {
+      panel.hidden = panel.dataset.tabPanel !== activeTab;
+    });
+    document.querySelectorAll('[data-branch-tab]').forEach(btn => {
+      const isActive = btn.dataset.branchTab === activeTab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    });
+    try { localStorage.setItem(tabStorageKey, activeTab); } catch (_) {}
+  }
+  document.querySelectorAll('[data-branch-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchBranchTab(btn.dataset.branchTab));
+  });
+  let storedTab = '';
+  try { storedTab = localStorage.getItem(tabStorageKey) || ''; } catch (_) {}
+  switchBranchTab(preferredInitialTab || storedTab || 'orders');
+</script>
+{% endif %}
+</html>
